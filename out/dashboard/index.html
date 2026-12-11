@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="An offline token launch radar with implied values, budget scenarios and concrete farm plans.">
+  <title>Token Radar — Pre-launch intelligence</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="../data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#mainContent">Skip to radar board</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Radar filters">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="15"></circle>
+          <circle cx="20" cy="20" r="8"></circle>
+          <path d="M20 20 31 9M20 3v4M3 20h4M20 33v4M33 20h4"></path>
+          <circle class="brand-blip" cx="28" cy="12" r="2.5"></circle>
+        </svg>
+        <div><span>TOKEN</span><strong>RADAR</strong></div>
+      </div>
+      <p class="brand-caption">Pre-launch intelligence<br>from a sealed market snapshot.</p>
+
+      <section class="side-section" aria-labelledby="searchTitle">
+        <div class="side-heading">
+          <h2 id="searchTitle">Find a protocol</h2>
+          <span class="key-hint" aria-hidden="true">/</span>
+        </div>
+        <label class="search-box" for="searchInput">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
+          <input id="searchInput" type="search" placeholder="Name, chain or category" autocomplete="off">
+        </label>
+      </section>
+
+      <section class="side-section" aria-labelledby="scopeTitle">
+        <h2 id="scopeTitle">Board scope</h2>
+        <label class="toggle-row" for="watchlistToggle">
+          <span><strong>Floor watchlist only</strong><small>Protocols named by the snapshot rule</small></span>
+          <input id="watchlistToggle" type="checkbox" role="switch">
+        </label>
+      </section>
+
+      <section class="side-section category-section" aria-labelledby="categoryTitle">
+        <div class="side-heading">
+          <h2 id="categoryTitle">Categories</h2>
+          <span id="categoryCount" class="small-count">All</span>
+        </div>
+        <div id="categoryChips" class="category-chips" aria-label="Filter by category"></div>
+      </section>
+
+      <div class="sidebar-bottom">
+        <button id="resetFilters" class="text-button" type="button">Reset all filters <span aria-hidden="true">↺</span></button>
+        <div class="offline-note">
+          <span class="status-dot" aria-hidden="true"></span>
+          <p><strong>Offline by design</strong><br>No wallet, tracking or live requests.</p>
+        </div>
+      </div>
+    </aside>
+
+    <main id="mainContent" class="main-content">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Token launch radar <span>/</span> Pre-token records</p>
+          <h1>Value the protocol.<br><span>Plan the farm.</span></h1>
+          <p class="hero-copy">Implied value, observed-token odds and a concrete action plan for protocols with no token recorded in the snapshot.</p>
+        </div>
+        <div class="hero-stamp" aria-label="Offline snapshot status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <div><strong>Sealed snapshot</strong><span id="heroDate">Loading data</span></div>
+        </div>
+      </header>
+
+      <section class="summary-strip" aria-label="Snapshot summary">
+        <div><span>Snapshot as of</span><strong id="summaryAsOf">—</strong><small>UTC data cut</small></div>
+        <div><span>Watchlist floor</span><strong id="summaryFloor">—</strong><small>TVL eligibility floor</small></div>
+        <div><span>Ranked protocols</span><strong id="summaryRows">—</strong><small id="summaryEarly">— early discoveries</small></div>
+        <div><span>Watchlist covered</span><strong id="summaryCoverage">—</strong><small>Required floor coverage</small></div>
+      </section>
+
+      <section class="budget-panel" aria-labelledby="budgetTitle">
+        <div class="budget-intro">
+          <p class="eyebrow">Interactive scenario</p>
+          <h2 id="budgetTitle">Put a farm budget to work.</h2>
+          <p>Reallocates across the visible board. The sealed $5,000 baseline stays unchanged.</p>
+        </div>
+        <div class="budget-controls">
+          <label for="budgetInput">Total farm budget</label>
+          <div class="budget-input-wrap"><span aria-hidden="true">$</span><input id="budgetInput" type="number" value="5000" min="100" step="100" inputmode="decimal"></div>
+          <div class="budget-presets" aria-label="Budget presets">
+            <button type="button" data-budget="1000">$1k</button>
+            <button type="button" data-budget="5000" class="active">$5k</button>
+            <button type="button" data-budget="10000">$10k</button>
+          </div>
+        </div>
+        <dl class="budget-totals">
+          <div><dt>Gross allocated</dt><dd id="budgetGross">—</dd></div>
+          <div><dt>Estimated fees</dt><dd id="budgetFees">—</dd></div>
+          <div class="net-total"><dt>Net EV</dt><dd id="budgetNet">—</dd></div>
+        </dl>
+        <div class="budget-footnote">
+          <span id="budgetScope">— visible rows</span>
+          <span id="budgetDeployable">Deployable — · Expected —</span>
+          <span>Linear baseline scaling · Fees = effort × row gas rate</span>
+        </div>
+      </section>
+
+      <section class="board-panel" aria-labelledby="boardTitle">
+        <div class="board-header">
+          <div>
+            <div class="board-title-line"><h2 id="boardTitle">Protocol board</h2><span id="resultCount" class="count-badge">—</span></div>
+            <p id="viewLabel">Ranked by implied value</p>
+          </div>
+          <label class="toggle-row easiest-toggle" for="easiestToggle">
+            <span><strong>Easiest wins</strong><small>Sort by baseline net EV / hour</small></span>
+            <input id="easiestToggle" type="checkbox" role="switch">
+          </label>
+        </div>
+
+        <div id="easiestLane" class="easiest-lane" hidden>
+          <div class="lane-label"><span class="lane-icon" aria-hidden="true">↗</span><div><strong>Low-effort shortlist</strong><small>Top 8 visible protocols by $5k net EV / hour</small></div></div>
+          <div id="easiestChips" class="easiest-chips"></div>
+        </div>
+
+        <div class="table-scroll">
+          <table id="radarTable">
+            <caption class="sr-only">Pre-token protocols ranked by implied value. Activate a protocol name or farm plan to open its details.</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-key="rank" aria-sort="ascending"><button type="button" data-sort="rank">Rank</button></th>
+                <th scope="col" data-key="name"><button type="button" data-sort="name">Protocol</button></th>
+                <th scope="col" data-key="tvl_usd" class="numeric"><button type="button" data-sort="tvl_usd">TVL</button></th>
+                <th scope="col" data-key="change_7d" class="numeric"><button type="button" data-sort="change_7d">7d</button></th>
+                <th scope="col" data-key="implied_value_usd" class="numeric"><button type="button" data-sort="implied_value_usd">Implied value</button></th>
+                <th scope="col" data-key="token_odds" class="numeric"><button type="button" data-sort="token_odds">Token odds</button></th>
+                <th scope="col" data-key="allocated" class="numeric budget-column"><button type="button" data-sort="allocated">Allocated</button></th>
+                <th scope="col" data-key="expected" class="numeric budget-column"><button type="button" data-sort="expected">Exp. airdrop</button></th>
+                <th scope="col" data-key="net" class="numeric budget-column"><button type="button" data-sort="net">Net EV</button></th>
+                <th scope="col" data-key="ev_per_hour_usd" class="numeric"><button type="button" data-sort="ev_per_hour_usd">EV / hr <span class="header-note">$5k</span></button></th>
+                <th scope="col" data-key="steps" class="numeric"><button type="button" data-sort="steps">Farm plan</button></th>
+              </tr>
+            </thead>
+            <tbody id="radarRows"></tbody>
+          </table>
+        </div>
+        <div class="board-footer">
+          <p><span class="watchlist-key" aria-hidden="true"></span> Floor watchlist <span class="early-key" aria-hidden="true"></span> Early discovery</p>
+          <p id="tableFootnote">Select any protocol for its value range and farm calendar.</p>
+        </div>
+      </section>
+
+      <footer class="method-footer">
+        <div><p class="eyebrow">Model notes</p><h2>A ranking, not a promise.</h2></div>
+        <div><p id="valuationNote">Loading valuation methodology.</p><p id="oddsCaveat" class="muted"></p></div>
+        <details>
+          <summary>How the budget scenario works</summary>
+          <p id="budgetModelNote"></p>
+        </details>
+      </footer>
+      <noscript><p class="noscript">JavaScript is required to render the local snapshot. No network connection is needed.</p></noscript>
+    </main>
+  </div>
+
+  <dialog id="detailDialog" class="detail-dialog" aria-labelledby="detailName">
+    <div class="detail-shell">
+      <header class="detail-topbar">
+        <div><span class="eyebrow">Protocol dossier</span><span id="detailRank" class="rank-badge">#—</span></div>
+        <button id="closeDetail" class="close-button" type="button" aria-label="Close protocol details">×</button>
+      </header>
+      <div class="detail-scroll">
+        <section class="detail-heading">
+          <div id="detailBadges" class="detail-badges"></div>
+          <h2 id="detailName">Protocol</h2>
+          <p id="detailMeta"></p>
+          <div id="detailChains" class="chain-list"></div>
+        </section>
+
+        <dl id="detailStats" class="detail-stats"></dl>
+
+        <section class="curve-card" aria-labelledby="curveTitle">
+          <div class="detail-section-heading"><div><p class="eyebrow">Valuation envelope</p><h3 id="curveTitle">Implied value curve</h3></div><span id="curveSigma" class="small-count"></span></div>
+          <p class="section-copy">Low → implied → high on a log scale. The midpoint is the board’s claim; the band is uncertainty, not a price forecast.</p>
+          <div id="valueCurve" class="value-curve"></div>
+        </section>
+
+        <section class="calendar-section" aria-labelledby="calendarTitle">
+          <div class="detail-section-heading"><div><p class="eyebrow">Execution plan</p><h3 id="calendarTitle">Farm calendar</h3></div><span id="calendarTotal" class="small-count"></span></div>
+          <p class="section-copy">Costs include example position capital and gas. Verify eligibility, contracts and current conditions before acting.</p>
+          <div id="farmCalendar" class="farm-calendar"></div>
+        </section>
+
+        <details class="full-steps">
+          <summary id="fullStepsTitle">Full farm_steps checklist</summary>
+          <ol id="farmSteps"></ol>
+        </details>
+
+        <section class="risk-note" aria-label="Risk disclosure">
+          <strong>Scenario, not financial advice.</strong>
+          <p>Observed token-status odds are a propensity proxy. No launch or reward is guaranteed. Position capital is at risk; use a dedicated wallet and verify every action independently.</p>
+        </section>
+      </div>
+    </div>
+  </dialog>
+  <p id="liveStatus" class="sr-only" role="status" aria-live="polite"></p>
+</body>
+</html>
