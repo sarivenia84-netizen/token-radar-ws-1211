@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Signal Economy / Replay Desk</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="mainContent">Skip to dashboard</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Simulation controls">
+      <div class="brand-block">
+        <p class="eyebrow">Deterministic market laboratory</p>
+        <p class="brand">Signal Economy</p>
+        <p class="build-tag">Existing build <code id="buildTag">2d47078</code></p>
+      </div>
+
+      <section class="control-section" aria-labelledby="streamControlsTitle">
+        <div class="section-heading">
+          <h2 id="streamControlsTitle">Stream controls</h2>
+          <span class="status-dot" id="connectionDot" aria-hidden="true"></span>
+        </div>
+        <div class="field-grid">
+          <label class="field">
+            <span>Start slot</span>
+            <input id="startSlot" type="number" min="1" max="12" step="1" value="12" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>Random seed</span>
+            <input id="seedInput" type="number" min="1" max="4294967295" step="1" value="34731475" inputmode="numeric">
+          </label>
+          <label class="field">
+            <span>Events per batch</span>
+            <input id="batchSize" type="number" min="16" max="16" step="1" value="16" readonly aria-readonly="true">
+          </label>
+          <label class="field">
+            <span>Start budget</span>
+            <input id="startBudget" type="number" value="20" readonly aria-readonly="true">
+          </label>
+        </div>
+        <p class="control-note">20 total across 6 slots. Batches use the fixed 1, 1, 2, 3, 5, 8 pattern and wrap at 16.</p>
+        <div class="button-grid">
+          <button class="button primary" id="startButton" type="button">Start stream</button>
+          <button class="button" id="pauseButton" type="button" disabled>Pause</button>
+          <button class="button" id="resumeButton" type="button" disabled>Resume</button>
+          <button class="button" id="stepButton" type="button">Step batch</button>
+          <button class="button subtle" id="resetButton" type="button">Reset</button>
+        </div>
+      </section>
+
+      <section class="control-section replay-section" aria-labelledby="replayControlsTitle">
+        <div class="section-heading">
+          <h2 id="replayControlsTitle">Deterministic replay</h2>
+          <span class="text-badge" id="replayBadge">Live</span>
+        </div>
+        <label class="toggle-row" for="replayToggle">
+          <span>
+            <strong>Replay mode</strong>
+            <small>Pause and inspect every processed event.</small>
+          </span>
+          <input id="replayToggle" type="checkbox" role="switch">
+        </label>
+        <label class="field" for="slotSelect">
+          <span>Jump to slot</span>
+          <select id="slotSelect" disabled>
+            <option value="">Waiting for stream</option>
+          </select>
+        </label>
+        <label class="field" for="replaySlider">
+          <span>Event cursor <output id="replayPosition" for="replaySlider">0 / 0</output></span>
+          <input id="replaySlider" type="range" min="0" max="0" value="0" step="1" disabled>
+        </label>
+        <button class="button full-width" id="rebuildButton" type="button" disabled>Rebuild from initial state</button>
+        <p class="control-note">Rebuild folds raw entries from the slot’s initial state. No accumulator or settled recovery is carried across the reset.</p>
+      </section>
+
+      <section class="control-section diagnostics-section" aria-labelledby="diagnosticsTitle">
+        <h2 id="diagnosticsTitle">Stream diagnostics</h2>
+        <dl class="diagnostic-list">
+          <div><dt>Last batch</dt><dd id="lastBatch">0</dd></div>
+          <div><dt>Pattern</dt><dd id="batchPattern">1, 1, 2, 3, 5, 8</dd></div>
+          <div><dt>Raw entries</dt><dd id="rawEntryCount">0</dd></div>
+          <div><dt>Replay checks</dt><dd id="replayChecks">Not run</dd></div>
+        </dl>
+      </section>
+
+      <p class="sidebar-footnote">Synthetic seeded data. No wallet, network, or live market connection.</p>
+    </aside>
+
+    <main class="main-content" id="mainContent">
+      <header class="page-header">
+        <div>
+          <p class="eyebrow">Adaptive capital allocation</p>
+          <h1>Signal Economy / Replay Desk</h1>
+          <p class="lede">Five prediction candidates, one dynamic hedge, and an auditable $20 lifecycle.</p>
+        </div>
+        <div class="header-status">
+          <span class="status-pill" id="streamStatus">Initializing worker</span>
+          <span class="slot-label" id="currentSlot">No slot</span>
+        </div>
+      </header>
+
+      <p class="sr-only" id="liveStatus" role="status" aria-live="polite" aria-atomic="true">Dashboard loading.</p>
+
+      <section class="metric-grid" aria-label="Capital summary">
+        <article class="metric-card accent-card">
+          <p class="metric-label">Total score</p>
+          <p class="metric-value" id="totalScore">0.00</p>
+          <p class="metric-detail">Total PnL divided by $20, times 100</p>
+        </article>
+        <article class="metric-card">
+          <p class="metric-label">Total PnL</p>
+          <p class="metric-value" id="totalPnl">−$20.00</p>
+          <p class="metric-detail" id="pnlFormula">Recovered − losses − B basis − $20</p>
+        </article>
+        <article class="metric-card">
+          <p class="metric-label">Available reserve</p>
+          <p class="metric-value" id="reserveValue">$20.00</p>
+          <p class="metric-detail">Committed capital is never counted twice</p>
+        </article>
+        <article class="metric-card">
+          <p class="metric-label">Processed / settled</p>
+          <p class="metric-value"><span id="processedCount">0</span><span class="metric-divider">/</span><span id="settledCount">0</span></p>
+          <p class="metric-detail">Candidate attempts / resolved positions</p>
+        </article>
+      </section>
+
+      <div class="dashboard-grid">
+        <section class="panel candidates-panel" aria-labelledby="candidatesTitle">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Five independent outcomes</p>
+              <h2 id="candidatesTitle">Candidate lifecycle</h2>
+            </div>
+            <span class="text-badge" id="activeExposure">$0.00 active</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <caption class="sr-only">Current candidate status, model probability, stake, fees, and allocation</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Candidate</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Model p</th>
+                  <th scope="col">Stake</th>
+                  <th scope="col">Fee</th>
+                  <th scope="col">Weight</th>
+                  <th scope="col">Attempts</th>
+                </tr>
+              </thead>
+              <tbody id="candidateRows">
+                <tr><td colspan="7" class="empty-cell">Start the stream or step one batch to populate candidates.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="candidate-footer">
+            <p id="candidateDiagnostic">Waiting for the first candidate evaluation.</p>
+            <p id="attemptCDiagnostic">Attempt C has not been evaluated.</p>
+          </div>
+        </section>
+
+        <section class="panel hedge-panel" aria-labelledby="hedgeTitle">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Dynamic weight model</p>
+              <h2 id="hedgeTitle">B exposure</h2>
+            </div>
+            <span class="status-pill neutral" id="bStatus">Waiting</span>
+          </div>
+          <div class="hedge-hero">
+            <p class="metric-label">Signed exposure</p>
+            <p class="hero-number" id="bExposure">$0.00</p>
+            <p id="bExposureNote">No B position is open.</p>
+          </div>
+          <dl class="compact-ledger">
+            <div><dt>Net B cost basis</dt><dd id="bCostBasis">$0.00</dd></div>
+            <div><dt>B lifecycle fees</dt><dd id="bFees">$0.00</dd></div>
+            <div><dt>Dynamic A weight</dt><dd id="weightA">52.0%</dd></div>
+            <div><dt>Dynamic B weight</dt><dd id="weightB">24.0%</dd></div>
+          </dl>
+          <p class="panel-note">B fees remain in the B cost basis. They are never added to prediction-market external loss.</p>
+        </section>
+
+        <section class="panel ledger-panel" aria-labelledby="ledgerTitle">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Non-recycling capital</p>
+              <h2 id="ledgerTitle">Fund ledger</h2>
+            </div>
+            <span class="text-badge" id="budgetInvariant">20.00 = 0.00 + 20.00</span>
+          </div>
+          <div class="ledger-bar" role="img" aria-label="Budget allocation" id="ledgerBar">
+            <span class="ledger-segment committed" id="committedBar"></span>
+            <span class="ledger-segment reserve" id="reserveBar"></span>
+            <span class="ledger-segment recovered" id="recoveredBar"></span>
+          </div>
+          <dl class="fund-ledger">
+            <div><dt>Working budget</dt><dd id="workingBudget">$20.00</dd></div>
+            <div><dt>Committed</dt><dd id="committedValue">$0.00</dd></div>
+            <div><dt>Reserve</dt><dd id="ledgerReserve">$20.00</dd></div>
+            <div><dt>Recovered stake</dt><dd id="recoveredValue">$0.00</dd></div>
+            <div><dt>External loss</dt><dd id="externalLoss">$0.00</dd></div>
+            <div><dt>Rejected-entry fees</dt><dd id="rejectedFees">$0.00</dd></div>
+          </dl>
+          <div class="invariant-note">
+            <strong>Settlement rule</strong>
+            <p>Stake is recovered and the fee becomes external loss. Neither recovered stake nor payouts return to reserve; reserve never grows after settlement.</p>
+          </div>
+        </section>
+
+        <section class="panel chart-panel equity-panel" aria-labelledby="equityTitle">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Event-by-event accounting</p>
+              <h2 id="equityTitle">Capital trajectory</h2>
+            </div>
+            <span class="text-badge">Zero PnL reference</span>
+          </div>
+          <p class="chart-finding" id="equityFinding">The trajectory appears after the first event.</p>
+          <div class="chart" id="equityChart" role="img" aria-label="Total PnL by processed event"></div>
+        </section>
+
+        <section class="panel chart-panel weight-panel" aria-labelledby="weightTitle">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Two independently sized sleeves</p>
+              <h2 id="weightTitle">Dynamic weights</h2>
+            </div>
+            <span class="text-badge" id="weightShift">A 52 / B 24</span>
+          </div>
+          <p class="chart-finding" id="weightFinding">Weight A starts at 52%; B starts at 24%.</p>
+          <div class="chart" id="weightChart" role="img" aria-label="Dynamic weights A and B by processed event"></div>
+          <div class="legend" aria-label="Chart legend">
+            <span><i class="legend-mark weight-a" aria-hidden="true"></i>Weight A</span>
+            <span><i class="legend-mark weight-b" aria-hidden="true"></i>Weight B</span>
+          </div>
+        </section>
+
+        <section class="panel flags-panel" aria-labelledby="flagsTitle">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Strategy gates</p>
+              <h2 id="flagsTitle">State flags</h2>
+            </div>
+          </div>
+          <dl class="flag-list" id="flagList">
+            <div><dt>Reserve exhausted</dt><dd id="flagExhausted" data-state="false">False</dd></div>
+            <div><dt>B locked</dt><dd id="flagBLocked" data-state="false">False</dd></div>
+            <div><dt>B tried</dt><dd id="flagBTried" data-state="false">False</dd></div>
+            <div><dt>Attempt C exhausted</dt><dd id="flagAttemptC" data-state="false">False</dd></div>
+          </dl>
+        </section>
+
+        <section class="panel rejection-panel" aria-labelledby="rejectionsTitle">
+          <div class="panel-header">
+            <div>
+              <p class="eyebrow">Every rejection stays visible</p>
+              <h2 id="rejectionsTitle">Rejection log</h2>
+            </div>
+            <span class="text-badge" id="rejectionCount">0 rejected</span>
+          </div>
+          <div class="rejection-list" id="rejectionList">
+            <p class="empty-state">No rejected entries in the current view.</p>
+          </div>
+        </section>
+      </div>
+
+      <footer class="page-footer">
+        <p><strong id="upstream">Upstream:</strong> built-in seeded simulation; no external data is fetched. Worker messages contain raw entries only.</p>
+        <p>Model targets: p ≥ 0.55, dynamic weight ≥ 0.24, edge ≥ 0.018, allocation ≤ 3, fee ≤ 0.04, B scale 1.6, reserve clamp ≥ 1.2.</p>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
